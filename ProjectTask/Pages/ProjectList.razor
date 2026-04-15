@@ -1,0 +1,108 @@
+﻿@page "/projectlist"
+@using ProjectTask.Data
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<h3 class="mb-3">Project List</h3>
+
+<div class="container">
+
+    <div class="row mb-3">
+        <div class="col-md-6 d-flex gap-2">
+            <input type="text" class="form-control"
+                   placeholder="Search by project name..."
+                   @bind="searchText" @bind:event="oninput" />
+
+            <button class="btn btn-secondary" @onclick="ResetSearch">Reset</button>
+            <button class="btn btn-primary" @onclick="GoToCreate">Add</button>
+        </div>
+    </div>
+
+    <table class="table table-bordered table-striped table-hover shadow-sm">
+        <thead class="table-light thead-dark">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Year</th>
+                <th>Description</th>
+                <th width="180px">Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (FilteredProjects.Any())
+            {
+                @foreach (var item in FilteredProjects)
+                {
+                    <tr>
+                        <td>@item.project_id</td>
+                        <td>@item.project_name</td>
+                        <td>@item.project_year</td>
+                        <td>@item.project_description</td>
+                        <td>
+                            <button class="btn btn-sm btn-warning me-2"
+                                    @onclick="() => EditProject(item.project_id)">
+                                Edit
+                            </button>
+
+                            <button class="btn btn-sm btn-danger"
+                                    @onclick="() => DeleteProject(item.project_id)">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted">No projects found</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+</div>
+
+@code {
+    private List<Project> projects = new();
+    private string searchText = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProjects();
+    }
+
+    private async Task LoadProjects()
+    {
+        projects = await Http.GetFromJsonAsync<List<Project>>("api/projects");
+    }
+
+
+    private IEnumerable<Project> FilteredProjects =>
+        projects.Where(p =>
+            string.IsNullOrWhiteSpace(searchText) ||
+            p.project_name.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+        );
+    
+    private void ResetSearch()
+    {
+        searchText = "";
+    }
+
+    private void GoToCreate()
+    {
+        Nav.NavigateTo("/projectcreate");
+    }
+
+    private void EditProject(int id)
+    {
+        Nav.NavigateTo($"/projectedit/{id}");
+    }
+
+    private async Task DeleteProject(int id)
+    {
+        await Http.DeleteAsync($"api/projects/{id}");
+        await LoadProjects();
+    }
+}

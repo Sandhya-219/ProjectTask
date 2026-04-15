@@ -1,0 +1,107 @@
+﻿@page "/projectresourcelist"
+@using ProjectTask.Data
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<h3 class="mb-3">Resource List</h3>
+
+<div class="container">
+
+    <div class="row mb-3">
+        <div class="col-md-6 d-flex gap-2">
+            <input type="text" class="form-control"
+                   placeholder="Search by resource name..."
+                   @bind="searchText" @bind:event="oninput" />
+
+            <button class="btn btn-secondary" @onclick="ResetSearch">Reset</button>
+            <button class="btn btn-primary" @onclick="GoToCreate">Add</button>
+        </div>
+    </div>
+
+    <table class="table table-bordered table-striped table-hover shadow-sm">
+        <thead class="table-light">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th width="180px">Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (FilteredProjects.Any())
+            {
+                @foreach (var item in FilteredProjects)
+                {
+                    <tr>
+                        <td>@item.resource_id</td>
+                        <td>@item.resource_name</td>
+                        <td>                   
+                            <button class="btn btn-sm btn-warning me-2"
+                                    @onclick="() => EditResource(item.resource_id)">
+                                Edit
+                            </button>
+
+                            <button class="btn btn-sm btn-danger"
+                                    @onclick="() => DeleteResource(item.resource_id)">
+                                Delete
+                            </button>
+                        </td>
+                  </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted">No resources found</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+</div>
+
+
+@code {
+
+    private List<ProjectResources> projectresource = new();
+    private string searchText = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProjects();
+    }
+
+    private async Task LoadProjects()
+    {
+        projectresource = await Http.GetFromJsonAsync<List<ProjectResources>>("api/ProjectResources");
+    }
+
+    private IEnumerable<ProjectResources> FilteredProjects =>
+        projectresource.Where(p =>
+            string.IsNullOrWhiteSpace(searchText) ||
+            p.resource_name.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+        );
+    
+    private void ResetSearch()
+    {
+        searchText = "";
+    }
+
+    private void GoToCreate()
+    {
+        Nav.NavigateTo("/projectresourcecreate");
+    }
+
+    private void EditResource(int id)
+    {
+        Nav.NavigateTo($"/projectresourceedit/{id}");
+    }
+
+    private async Task DeleteResource(int id)
+    {
+        await Http.DeleteAsync($"api/projectresources/{id}");
+        await LoadProjects();
+    }
+
+}
+

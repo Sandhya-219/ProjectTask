@@ -1,0 +1,72 @@
+﻿@page "/projectcreate"
+@using ProjectTask.Data
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<h3 class="mb-3">Add Project</h3>
+
+<div class="container d-flex justify-content-center mt-4">
+    <div class="card shadow-lg p-4 rounded-3 bg-light border-secondary" style="width:500px;">
+        <h4 class="text-center text-dark">Create Project</h4>
+
+        <EditForm Model="project" OnValidSubmit="HandleSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label class="form-label">Project Name</label>
+                <InputText @bind-Value="project.project_name" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Project Year</label>
+                <InputNumber @bind-Value="project.project_year" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <InputText @bind-Value="project.project_description" class="form-control" />
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <button type="button" class="btn btn-secondary" @onclick="ResetForm">Reset</button>
+                <button type="button" class="btn btn-success" @onclick="GoToList">View List</button>
+            </div>
+        </EditForm>
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="alert alert-success mt-3 text-center">
+                @successMessage
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private Project project = new();
+    private string successMessage = "";
+
+    private async Task HandleSubmit()
+    {
+        var response = await Http.PostAsJsonAsync("api/projects", project);
+
+        if (response.IsSuccessStatusCode)
+        {
+            successMessage = "Project created successfully!";
+            project = new();
+        }
+    }
+
+    private void ResetForm()
+    {
+        project = new();
+        successMessage = "";
+    }
+
+    private void GoToList()
+    {
+        Nav.NavigateTo("/projectlist");
+    }
+}
